@@ -1,0 +1,97 @@
+
+version: 2
+
+models:
+  - name: films
+    description: "A table containing details about films"
+    columns:
+      - name: film_id
+        description: "The primary key for this table"
+        data_tests:
+          - unique
+          - not_null
+      - name: title
+        description: "The title of the film"
+        data_tests:
+          - not_null
+      - name: release_date
+        description: "The date the film was released"
+        data_tests:
+          - not_null
+      - name: price
+        description: "The price of the film"
+        data_tests:
+          - not_null
+      - name: rating
+        description: "The rating of the film"
+        data_tests:
+          - not_null
+      - name: user_rating
+        description: "The user rating of the film"
+        data_tests:
+          - not_null
+      
+  - name: actors
+    description: "A table containing details about actors"
+    columns:
+      - name: actor_id
+        description: "The primary key for this table"
+        data_tests:
+          - unique
+          - not_null
+      - name: name
+        description: "The name of the actor"
+    
+  - name: film_actors
+    description: "A table containing the relationship between films and actors"
+    columns:
+      - name: film_id
+        description: "The foreign key to the films table"
+        data_tests:
+          - not_null
+      - name: actor_id
+        description: "The foreign key to the actors table"
+        data_tests:
+          - not_null
+
+  - name: film_ratings
+    description: "A table containing the ratings of films by users"
+    columns:
+      - name: film_id
+        description: "The foreign key to the films table"
+        data_tests:
+          - unique
+          - not_null
+
+      - name: title
+        description: "The title of the film"
+        data_tests:
+          - not_null
+
+      - name: release_date
+        description: "The date the film was released"
+        data_tests:     
+        - not_null  
+
+      - name: price
+        description: "The price of the film"
+        data_tests:
+          - not_null
+      
+      - name: rating
+        description: "The rating of the film"
+
+      - name: user_rating
+        description: "The average user rating of the film"
+        data_tests:
+          - not_null
+
+      - name: actor_count
+        description: "The number of actors in the film"
+        data_tests:
+          - not_null
+
+      - name: average_actor_rating
+        description: "The average rating of the actors in the film"
+        data_tests:
+          - not_null

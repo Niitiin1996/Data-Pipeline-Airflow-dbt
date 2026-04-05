@@ -1,0 +1,99 @@
+version: '3'
+
+services:
+  source_postgres:
+    image: postgres:15
+    ports:
+      - "5433:5432"
+    networks:
+      - elt_network
+    environment:
+      - POSTGRES_DB=${SOURCE_DB_NAME:-source_db}
+      - POSTGRES_USER=${SOURCE_DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${SOURCE_DB_PASSWORD:-secret}
+    volumes:
+      - ./source_db_init/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  destination_postgres:
+    image: postgres:15
+    ports:
+      - "5434:5432"
+    networks:
+      - elt_network
+    environment:
+      - POSTGRES_DB=${DESTINATION_DB_NAME:-destination_db}
+      - POSTGRES_USER=${DESTINATION_DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DESTINATION_DB_PASSWORD:-secret}
+
+  postgres:
+    image: postgres:latest
+    networks:
+      - elt_network
+    environment:
+      - POSTGRES_DB=${AIRFLOW_DB_NAME:-airflow}
+      - POSTGRES_USER=${AIRFLOW_DB_USER:-airflow}
+      - POSTGRES_PASSWORD=${AIRFLOW_DB_PASSWORD:-airflow}
+
+  init_airflow:
+    image: apache/airflow:2.10.5
+    depends_on: 
+      - postgres
+    networks:
+      - elt_network
+    environment:
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW_DATABASE_SQL_ALCHEMY_CONN:-postgresql+psycopg2://airflow:airflow@postgres/airflow}
+      - AIRFLOW__CORE__FERNET_KEY=${AIRFLOW_CORE_FERNET_KEY:-qKSKQEthxZ3SbWPQU9RsmcIdpwrlqm9jI8YH-7HrsvQ=}
+      - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_WEBSERVER_SECRET_KEY:-secret}
+      - AIRFLOW__CORE__LOAD_EXAMPLES=${AIRFLOW_CORE_LOAD_EXAMPLES:-False}
+    # This command now works perfectly in 2.x
+    command: >
+      bash -c "airflow db init && 
+      airflow users create --username airflow --password password --firstname Airflow --lastname Admin --role Admin --email xyz@example.com"
+
+  webserver:
+    image: apache/airflow:2.10.5
+    user: root
+    depends_on:
+      - postgres
+      - init_airflow
+    networks:
+      - elt_network
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./elt:/opt/airflow/elt
+      - ./custom_postgres:/opt/dbt
+      - ~/.dbt:/root/.dbt
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW_DATABASE_SQL_ALCHEMY_CONN:-postgresql+psycopg2://airflow:airflow@postgres/airflow}
+      - AIRFLOW__CORE__FERNET_KEY=${AIRFLOW_CORE_FERNET_KEY:-qKSKQEthxZ3SbWPQU9RsmcIdpwrlqm9jI8YH-7HrsvQ=}
+      - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_WEBSERVER_SECRET_KEY:-secret}
+      - AIRFLOW__CORE__LOAD_EXAMPLES=${AIRFLOW_CORE_LOAD_EXAMPLES:-False}
+    command: webserver
+
+  scheduler:
+    image: apache/airflow:2.10.5
+    user: root
+    depends_on:
+      - postgres
+      - init_airflow
+    networks:
+      - elt_network
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./elt:/opt/airflow/elt
+      - ./custom_postgres:/opt/dbt
+      - ~/.dbt:/root/.dbt
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW_DATABASE_SQL_ALCHEMY_CONN:-postgresql+psycopg2://airflow:airflow@postgres/airflow}
+      - AIRFLOW__CORE__FERNET_KEY=${AIRFLOW_CORE_FERNET_KEY:-qKSKQEthxZ3SbWPQU9RsmcIdpwrlqm9jI8YH-7HrsvQ=}
+      - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_WEBSERVER_SECRET_KEY:-secret}
+      - AIRFLOW__CORE__LOAD_EXAMPLES=${AIRFLOW_CORE_LOAD_EXAMPLES:-False}
+    command: scheduler
+
+networks:
+  elt_network:
+    driver: bridge

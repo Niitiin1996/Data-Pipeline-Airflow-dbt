@@ -1,0 +1,12 @@
+custom_postgres:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: destination_postgres
+      user: postgres
+      password: your_secure_destination_password_here
+      port: 5432
+      dbname: destination_db
+      schema: public
+      threads: 1
